@@ -22,7 +22,6 @@ namespace ShiftDemo.Services
         public IReadOnlyList<AuditLog> Logs => _logs.OrderByDescending(l => l.Timestamp).ToList();
 
         // Calculate all assigned hours to a specific employee
-        // (Taking into account possible sickleave)
         public double GetAssignedHours(int employeeId)
         {
             // combine all sickleave shifts
