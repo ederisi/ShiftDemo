@@ -1,0 +1,296 @@
+﻿/* Page container and responsive 3-column layout*/
+.dispatch-app {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 1.25rem;
+    font-family: system-ui, -apple-system, sans-serif;
+}
+
+.top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+    .top-bar h1 {
+        margin: 0;
+        font-size: 1.5rem;
+    }
+
+.subtitle {
+    margin: 0.2rem 0 0;
+    color: #475569;
+    font-size: 0.9rem;
+}
+
+.top-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.kpi-pill {
+    background: #f1f5f9;
+    padding: 0.45rem 0.85rem;
+    border-radius: 8px;
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+}
+
+/* Alert styling for unassigned shifts exist*/
+.kpi-alert {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.main-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1rem;
+    align-items: start;
+}
+
+.panel {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1rem;
+}
+
+    .panel h2 {
+        margin: 0 0 0.5rem;
+        font-size: 1.15rem;
+    }
+
+.panel-hint {
+    font-size: 0.85rem;
+    color: #64748b;
+    margin: 0 0 0.75rem;
+}
+
+.employee-list, .shift-list, .log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.employee-card, .shift-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.75rem;
+    background: #f8fafc;
+}
+    /*Exception states for the sick employees */
+.employee-card.is-sick {
+    border-color: #fca5a5;
+    background: #fef2f2;
+}
+
+.shift-card.needs-sub {
+    border-color: #f87171;
+    background: #fff5f5;
+}
+
+.shift-card.selected {
+    box-shadow: 0 0 0 2px #2563eb;
+}
+
+.emp-header, .shift-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.emp-meta, .shift-meta {
+    font-size: 0.82rem;
+    color: #475569;
+    margin-top: 0.2rem;
+}
+
+/* The daily working hour bar*/
+.hour-bar {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    margin: 0.55rem 0;
+    overflow: hidden;
+}
+
+.hour-fill {
+    height: 100%;
+    background: #0ea5e9;
+}
+
+    .hour-fill.over {
+        background: #dc2626;
+    }
+
+.emp-actions, .shift-actions {
+    margin-top: 0.5rem;
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* Status*/
+.badge {
+    font-size: 0.75rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 999px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.badge-ok {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.badge-danger {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.badge-done {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+.badge-progress {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+/* Actions*/
+.btn {
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    padding: 0.45rem 0.8rem;
+}
+
+.btn-sm {
+    padding: 0.32rem 0.65rem;
+    font-size: 0.82rem;
+}
+
+.btn-primary {
+    background: #2563eb;
+    color: #fff;
+}
+
+.btn-secondary {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.btn-warning {
+    background: #f59e0b;
+    color: #fff;
+}
+
+.btn-success {
+    background: #16a34a;
+    color: #fff;
+}
+
+/* Handles the quick shift addition*/
+.quick-add {
+    margin-top: 1rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid #e2e8f0;
+}
+
+.quick-add h3 {
+    margin: 0 0 0.5rem;
+    font-size: 0.95rem;
+}
+
+.form-row {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 0.45rem;
+}
+
+.form-row input, .form-row select {
+flex: 1;
+    min-width: 0;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+}
+/* Substitute recommendation drawer */
+.sub-box {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed #cbd5e1;
+}
+
+.sub-box h4 {
+    margin: 0 0 0.5rem;
+    font-size: 0.9rem;
+}
+
+.candidate-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 0.55rem;
+    margin-bottom: 0.45rem;
+}
+
+.score-tag {
+    margin-left: 0.4rem;
+    font-size: 0.78rem;
+    background: #eff6ff;
+    color: #1d4ed8;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    font-weight: 600;
+}
+
+.reason-list {
+    margin: 0.3rem 0 0 1rem;
+    padding: 0;
+    font-size: 0.78rem;
+    color: #475569;
+}
+
+.empty-note {
+    font-size: 0.82rem;
+    color: #64748b;
+}
+
+/* Audit log entries */
+.log-item {
+    font-size: 0.8rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 6px;
+    background: #f8fafc;
+    border-left: 3px solid #94a3b8;
+    display: flex;
+    gap: 0.5rem;
+}
+
+.log-alert {
+    background: #fef2f2;
+    border-left-color: #dc2626;
+}
+
+.log-time {
+    color: #64748b;
+    font-family: monospace;
+    white-space: nowrap;
+}

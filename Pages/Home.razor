@@ -1,0 +1,306 @@
+﻿@page "/"
+@inject ShiftScheduler Scheduler
+
+<PageTitle>Kotova — Työnjohto & Poikkeustilanteet</PageTitle>
+
+@* Board container split into three functional columns*@
+<div class="dispatch-app">
+    @* Top header: overview KPI's and click reset for demo testing *@
+    <header class="top-bar">
+        <div>
+            <h1>Siivousvuorojen työnjohto</h1>
+            <p class="subtitle">Päivittäinen vuorosuunnittelu, sairauspoikkeamat ja sijaisresursointi (demodata)</p>
+        </div>
+        <div class="top-actions">
+            <div class="kpi-pill">
+                <span>Vuorot</span>
+                <strong>@Scheduler.Shifts.Count</strong>
+            </div>
+            @* Add a highlight when a shift (or more) is waiting for a substitute *@
+            <div class="kpi-pill @(UnassignedShifts.Count > 0 ? "kpi-alert" : "")">
+                <span>Sijaista vailla</span>
+                <strong>@UnassignedShifts.Count</strong>
+            </div>
+
+            @* reset button*@
+            <button type="button" class="btn btn-secondary" @onclick="ResetData">
+                Palauta esimerkkidata
+            </button>
+        </div>
+    </header>
+
+    <div class="main-grid">
+        @* Left col: employee hours, sick leave simulation and quick shift addition*@
+        <section class="panel">
+            <h2>Työntekijät ja kuormitus</h2>
+            <p class="panel-hint">Merkitse työntekijä sairaaksi simuloidaksesi äkillisen poissaolon.</p>
+
+            <div class="employee-list">
+                @foreach (var emp in Scheduler.Employees)
+                {
+                    var hours = Scheduler.GetAssignedHours(emp.Id);
+                    var isSick = emp.Status == EmployeeStatus.SickLeave;
+                    var pct = emp.MaxDailyHours > 0 ? Math.Min(100, (hours / emp.MaxDailyHours) * 100) : 0;
+
+                    <div class="employee-card @(isSick ? "is-sick" : "")">
+                        <div class="emp-header">
+                            <div>
+                                <strong>@emp.Name</strong>
+                                <div class="emp-meta">Alue: @emp.HomeArea · @hours.ToString("0.0") / @emp.MaxDailyHours.ToString("0.0") h</div>
+                            </div>
+                            <span class="badge @(isSick ? "badge-danger" : "badge-ok")">
+                                @(isSick ? "Sairauspoissaolo" : "Aktiivinen")
+                            </span>
+                        </div>
+                        @* Visual daily load bar (turns red if daily max hours have been crossed) *@
+                        <div class="hour-bar">
+                            <div class="hour-fill @(hours > emp.MaxDailyHours ? "over" : "")" style="width: @pct.ToString("0")%"></div>
+                        </div>
+
+                        @* Action bar for an employee *@
+                        <div class="emp-actions">
+                            @if (!isSick)
+                            {
+                                <button type="button" class="btn btn-warning btn-sm" @onclick="() => ReportSick(emp.Id)">
+                                    Merkitse sairaaksi
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-secondary btn-sm" @onclick="() => MarkActive(emp.Id)">
+                                    Palauta aktiiviseksi
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @*Form to add a quick shift to queue *@
+            <div class="quick-add">
+                <h3>Lisää pikavuoro sijaisjonoon</h3>
+                <div class="form-row">
+                    <input type="text" placeholder="Asiakas (esim. Kotitalous G)" @bind="_newClient" />
+                    <select @bind="_newArea">
+                        <option value="Toukola">Toukola</option>
+                        <option value="Sörnäinen">Sörnäinen</option>
+                        <option value="Kallio">Kallio</option>
+                        <option value="Pasila">Pasila</option>
+                        <option value="Leppävaara">Leppävaara</option>
+                        <option value="Tapiola">Tapiola</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <input type="time" value="@_newStartTimeString" @onchange="OnStartTimeChanged" />
+                    <input type="number" step="0.5" min="0.5" max="8" @bind="_newDuration" />
+                    <button type="button" class="btn btn-primary btn-sm" @onclick="AddShift">Lisää</button>
+                </div>
+            </div>
+        </section>
+
+        @* Center column: daily cleaning shifts and inline substitute recommendations *@
+        <section class="panel">
+            <h2>Päivän siivousvuorot</h2>
+
+            <div class="shift-list">
+                @foreach (var shift in Scheduler.Shifts)
+                {
+                    var assignedName = shift.AssignedEmployeeId.HasValue
+                        ? Scheduler.Employees.FirstOrDefault(e => e.Id == shift.AssignedEmployeeId)?.Name ?? "Tuntematon"
+                        : "Ei tekijää";
+                    var isSelected = _selectedShiftForSub?.Id == shift.Id;
+                    var needsSub = shift.Status == ShiftStatus.NeedsSubstitute;
+
+                    <div class="shift-card @(needsSub ? "needs-sub" : "") @(isSelected ? "selected" : "")">
+                        <div class="shift-top">
+                            <div>
+                                <strong>@shift.StartTime.ToString("HH:mm")–@shift.EndTime.ToString("HH:mm")</strong>
+                                <span>· @shift.ClientName</span>
+                                <div class="shift-meta">@shift.Area · @shift.ServiceType · @shift.DurationHours.ToString("0.0") h · Tekijä: <strong>@assignedName</strong></div>
+                            </div>
+                            <span class="badge @GetShiftBadgeClass(shift.Status)">@GetShiftStatusLabel(shift.Status)</span>
+                        </div>
+
+                        <div class="shift-actions">
+                            @if (needsSub)
+                            {
+                                <button type="button" class="btn btn-primary btn-sm" @onclick="() => SelectShiftForSubstitute(shift)">
+                                    @(isSelected ? "Piilota sijaisehdotukset" : "Etsi sijainen")
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-secondary btn-sm" @onclick="() => ToggleCompleted(shift.Id)">
+                                    @(shift.Status == ShiftStatus.Completed ? "Avaa vuoro" : "Kuittaa valmiiksi")
+                                </button>
+                            }
+                        </div>
+
+                        @* Expanded (if chosen) candidate panel for scored substitutes *@
+                        @if (isSelected && needsSub)
+                        {
+                            <div class="sub-box">
+                                <h4>Suositellut sijaiset vuorolle #@shift.Id (@shift.Area)</h4>
+                                @if (_candidates.Count == 0)
+                                {
+                                    <p class="empty-note">Ei vapaata aktiivista työntekijää ilman aikataulu- tai siirtymäristiriitaa.</p>
+                                }
+                                else
+                                {
+                                    @foreach (var cand in _candidates)
+                                    {
+                                        <div class="candidate-row">
+                                            <div>
+                                                <strong>@cand.Employee.Name</strong>
+                                                <span class="score-tag">Pisteet: @cand.Score</span>
+                                                <ul class="reason-list">
+                                                    @foreach (var r in cand.Reasons)
+                                                    {
+                                                        <li>@r</li>
+                                                    }
+                                                </ul>
+                                            </div>
+                                            <button type="button" class="btn btn-success btn-sm" @onclick="() => Assign(shift.Id, cand.Employee.Id)">
+                                                Siirrä vuoro
+                                            </button>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+
+        @* Right Column: chronological audit trail, indicating all events (assignments, exceptions and resets *@
+        <section class="panel">
+            <h2>Tapahtumaloki</h2>
+            <div class="log-list">
+                @foreach (var log in Scheduler.Logs)
+                {
+                    <div class="log-item @(log.IsAlert ? "log-alert" : "")">
+                        <span class="log-time">@log.Timestamp.ToString("HH:mm:ss")</span>
+                        <span>@log.Message</span>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+</div>
+
+@code {
+    // Track which unassigned shift is currently chosen for the substitute recommendations
+    private CleaningShift? _selectedShiftForSub;
+    private List<SubstituteCandidate> _candidates = new();
+
+    // Create an empty template to create a new shift
+    private string _newClient = string.Empty;
+    private string _newArea = "Kallio";
+    private string _newStartTimeString = "14:00";
+    private TimeOnly _newStartTime = new(14, 0);
+    private double _newDuration = 2.0;
+
+    // Add unassigned shifts to the list
+    private List<CleaningShift> UnassignedShifts =>
+        Scheduler.Shifts.Where(s => s.Status == ShiftStatus.NeedsSubstitute).ToList();
+
+    private void ReportSick(int employeeId)
+    {
+        Scheduler.ReportSickLeave(employeeId);
+        RefreshSelectedShift();
+    }
+
+    private void MarkActive(int employeeId)
+    {
+        Scheduler.MarkActive(employeeId);
+        RefreshSelectedShift();
+    }
+
+    private void ToggleCompleted(int shiftId)
+    {
+        Scheduler.ToggleShiftCompleted(shiftId);
+    }
+
+    // Toggler for substitute candidate for the clicked (chosen) shift
+    private void SelectShiftForSubstitute(CleaningShift shift)
+    {
+        if (_selectedShiftForSub?.Id == shift.Id)
+        {
+            _selectedShiftForSub = null;
+            _candidates.Clear();
+            return;
+        }
+
+        _selectedShiftForSub = shift;
+        _candidates = Scheduler.GetSubstituteRecommendations(shift);
+    }
+
+    private void Assign(int shiftId, int employeeId)
+    {
+        if (Scheduler.AssignSubstitute(shiftId, employeeId))
+        {
+            if (_selectedShiftForSub?.Id == shiftId)
+            {
+                _selectedShiftForSub = null;
+                _candidates.Clear();
+            }
+        }
+    }
+
+    // Parse input time string into timeonly type safely
+    private void OnStartTimeChanged(ChangeEventArgs e)
+    {
+        _newStartTimeString = e.Value?.ToString() ?? "14:00";
+        if (TimeOnly.TryParse(_newStartTimeString, out var parsed))
+        {
+            _newStartTime = parsed;
+        }
+    }
+
+    private void AddShift()
+    {
+        Scheduler.AddQuickShift(_newClient, _newArea, "Ylläpitosiivous", _newStartTime, _newDuration);
+        _newClient = string.Empty;
+    }
+
+    private void ResetData()
+    {
+        Scheduler.ResetDemoData();
+        _selectedShiftForSub = null;
+        _candidates.Clear();
+    }
+
+    // New evaluation of the recommendations after employee status changes
+    private void RefreshSelectedShift()
+    {
+        if (_selectedShiftForSub == null) return;
+        var updated = Scheduler.Shifts.FirstOrDefault(s => s.Id == _selectedShiftForSub.Id);
+        if (updated == null || updated.Status != ShiftStatus.NeedsSubstitute)
+        {
+            _selectedShiftForSub = null;
+            _candidates.Clear();
+        }
+        else
+        {
+            _candidates = Scheduler.GetSubstituteRecommendations(updated);
+        }
+    }
+
+    private static string GetShiftStatusLabel(ShiftStatus status) => status switch
+    {
+        ShiftStatus.Scheduled => "Suunniteltu",
+        ShiftStatus.InProgress => "Käynnissä",
+        ShiftStatus.Completed => "Valmis",
+        ShiftStatus.NeedsSubstitute => "Tarvitsee sijaisen",
+        _ => status.ToString()
+    };
+
+    private static string GetShiftBadgeClass(ShiftStatus status) => status switch
+    {
+        ShiftStatus.Completed => "badge-done",
+        ShiftStatus.InProgress => "badge-progress",
+        ShiftStatus.NeedsSubstitute => "badge-danger",
+        _ => "badge-ok"
+    };
+}
